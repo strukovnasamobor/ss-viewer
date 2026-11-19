@@ -9,6 +9,11 @@ i18n
   .use(initReactI18next)
   .init({
     fallbackLng: "en",
+    // Only hr.json and en.json exist (and are precached): map hr-HR, en-US, ... onto them,
+    // otherwise offline the missing hr-HR.json is retried for seconds before anything renders
+    supportedLngs: ["hr", "en"],
+    nonExplicitSupportedLngs: true,
+    load: "languageOnly",
     debug: false,
     detection: {
       order: ["localStorage", "navigator"],

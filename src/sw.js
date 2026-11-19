@@ -1,4 +1,5 @@
-import { precacheAndRoute } from 'workbox-precaching'
+import { precacheAndRoute, createHandlerBoundToURL } from 'workbox-precaching'
+import { registerRoute, NavigationRoute } from 'workbox-routing'
 
 self.addEventListener('install', () => self.skipWaiting())
 self.addEventListener('activate', (event) => {
@@ -7,6 +8,9 @@ self.addEventListener('activate', (event) => {
 
 // Required for injectManifest
 precacheAndRoute(self.__WB_MANIFEST)
+
+// SPA routes (/classes?id=..., /teachers, ...) open offline too, like the hosting rewrite to index.html
+registerRoute(new NavigationRoute(createHandlerBoundToURL('/index.html')))
 
 // Notification push
 self.addEventListener('push', e => {
