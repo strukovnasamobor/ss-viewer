@@ -320,8 +320,7 @@ export default function Header() {
                 <div
                   className="dropdown-item"
                   onClick={() => {
-                    const win = window.open("", "_blank");
-                    win.location = "http://tiny.cc/ss-ras-plavi";
+                    window.open("http://tiny.cc/ss-ras-plavi", "_blank");
                     toggleDropdown();
                   }}
                 >
@@ -332,8 +331,7 @@ export default function Header() {
                 <div
                   className="dropdown-item"
                   onClick={() => {
-                    const win = window.open("", "_blank");
-                    win.location = "http://tiny.cc/ss-ras-crveni";
+                    window.open("http://tiny.cc/ss-ras-crveni", "_blank");
                     toggleDropdown();
                   }}
                 >
@@ -344,8 +342,7 @@ export default function Header() {
                 <div
                   className="dropdown-item"
                   onClick={() => {
-                    const win = window.open("", "_blank");
-                    win.location = "http://tiny.cc/ss-kal";
+                    window.open("http://tiny.cc/ss-kal", "_blank");
                     toggleDropdown();
                   }}
                 >
@@ -355,8 +352,7 @@ export default function Header() {
               <div
                 className="dropdown-item"
                 onClick={() => {
-                  const win = window.open("", "_blank");
-                  win.location = "http://tiny.cc/ss-kalendar";
+                  window.open("http://tiny.cc/ss-kalendar", "_blank");
                   toggleDropdown();
                 }}
               >
@@ -399,8 +395,7 @@ export default function Header() {
                 <div
                   className="dropdown-item"
                   onClick={() => {
-                    const win = window.open("", "_blank");
-                    win.location = "http://tiny.cc/ss-smjene";
+                    window.open("http://tiny.cc/ss-smjene", "_blank");
                     toggleDropdown();
                   }}
                 >
@@ -462,8 +457,7 @@ export default function Header() {
               <div
                 className="dropdown-item"
                 onClick={() => {
-                  const win = window.open("", "_blank");
-                  win.location = "http://tiny.cc/ss-tlocrt";
+                  window.open("http://tiny.cc/ss-tlocrt", "_blank");
                   toggleDropdown();
                 }}
               >

@@ -279,8 +279,7 @@ export default function Classes() {
                       <div
                         className="class-list-link"
                         onClick={() => {
-                          const win = window.open("", "_blank");
-                          win.location = classData.class_list_link;
+                          window.open(classData.class_list_link, "_blank");
                         }}
                       >
                         {t("studentRoster")}
