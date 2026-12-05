@@ -59,7 +59,7 @@ export function AppContextProvider({ children }) {
   }, []);
 
   // Timers are paused in the background, so show the current time as soon as the app is back.
-  // The turnus and the view are reset in App.jsx, after more than a minute in the background
+  // The turnus and the view are reset in App.jsx, after more than 5 minutes in the background
   useEffect(() => {
     const handleVisibilityChange = () => {
       if (document.visibilityState === "visible") setCurrentTime(new Date());

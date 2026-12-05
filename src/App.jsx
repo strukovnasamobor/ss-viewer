@@ -11,7 +11,7 @@ import { validateTeacherKey } from "./utils/TeacherAccess";
 import { getCurrentTurnus } from "./utils/ScheduleTime";
 
 // After this long in the background the app starts over on the current turnus and the home view
-const BACKGROUND_RESET_MS = 60 * 1000;
+const BACKGROUND_RESET_MS = 5 * 60 * 1000; // 5 minutes, on phones and computers
 
 import Teachers from "./pages/Teachers";
 import Classes from "./pages/Classes";
@@ -50,7 +50,7 @@ export default function App() {
     };
   });
 
-  // Back after more than a minute in the background: current turnus and the home view,
+  // Back after more than 5 minutes in the background: current turnus and the home view,
   // whichever turnus and page were open
   useEffect(() => {
     let hiddenAt = null;
