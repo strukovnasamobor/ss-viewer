@@ -6,6 +6,7 @@ import './i18n';
 import { IonApp } from "@ionic/react";
 import { IonReactRouter } from "@ionic/react-router";
 import { registerSW } from 'virtual:pwa-register'
+import { setSWRegistration } from './utils/AppUpdate'
 
 import "@ionic/react/css/core.css";
 import "@ionic/react/css/normalize.css";
@@ -29,6 +30,7 @@ setupIonicReact({
 registerSW({
   onRegistered(registration) {
     console.log('SW registered', registration)
+    setSWRegistration(registration)
   },
   onNeedRefresh() {
     window.location.reload()

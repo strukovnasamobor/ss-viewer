@@ -6,6 +6,8 @@ export const AppContext = createContext();
 export function AppContextProvider({ children }) {
   const [currentTime, setCurrentTime] = useState(new Date());
   const [turnus, setTurnus] = useState(true);
+  // Goes up each time the app returns after a long time in the background (App.jsx), so pages can reload their data
+  const [resumeCount, setResumeCount] = useState(0);
   const [teachersData, setTeachersData] = useState([]);
   const [teacherId, setTeacherId] = useState(null);
   const [savedTeacherId, setSavedTeacherId] = useState(() => localStorage.getItem("teacherId"));
@@ -74,6 +76,7 @@ export function AppContextProvider({ children }) {
       isDarkMode, setIsDarkMode,
       currentTime, setCurrentTime,
       turnus, setTurnus,
+      resumeCount, setResumeCount,
       teachersData, setTeachersData,
       teacherId, setTeacherId,
       savedTeacherId, setSavedTeacherId,

@@ -9,6 +9,11 @@ import isTeacherHost from "./utils/TeacherHost";
 import { useNotificationSubscription, useNotificationTap } from "./utils/Notifications";
 import { validateTeacherKey } from "./utils/TeacherAccess";
 import { getCurrentTurnus } from "./utils/ScheduleTime";
+import { checkForAppUpdate } from "./utils/AppUpdate";
+import { doc, getDoc } from "firebase/firestore";
+import { db } from "../firebase";
+import { parseScheduleJson } from "./utils/ParseScheduleJson";
+import { refreshStudentListsIfChanged } from "./utils/StudentList";
 
 // After this long in the background the app starts over on the current turnus and the home view
 const BACKGROUND_RESET_MS = 5 * 60 * 1000; // 5 minutes, on phones and computers
@@ -26,7 +31,9 @@ export default function App() {
     savedTeacherId,
     savedClassId,
     savedClassroomId,
-    setTurnus
+    setTurnus,
+    resumeCount,
+    setResumeCount
   } = useContext(AppContext);
   const router = useIonRouter();
   const { t } = useTranslation();
@@ -39,10 +46,25 @@ export default function App() {
     validateTeacherKey();
   }, []);
 
+  // Teacher view: load all classes' student lists in the background and save them for offline use,
+  // at start and again after a long time in the background (resumeCount). Offline the saved lists stay
+  useEffect(() => {
+    if (!isTeacherHost) return;
+    getDoc(doc(db, "schedules", "classes"))
+      .then((docSnap) => {
+        const classes = docSnap.exists() ? parseScheduleJson(docSnap.data().new_data) : null;
+        if (!Array.isArray(classes)) return;
+        return refreshStudentListsIfChanged(classes.map((item) => item.class_list_link));
+      })
+      .catch((error) => console.log("App > Could not load student lists:", error));
+  }, [resumeCount]);
+
   // Home view: teacher view opens the saved teacher (or all teachers), student view the saved class (or all classes)
   const resetToHomeRef = useRef();
   useEffect(() => {
     resetToHomeRef.current = () => {
+      checkForAppUpdate();
+      setResumeCount((count) => count + 1);
       setTurnus(getCurrentTurnus());
       const entity = isTeacherHost ? "teachers" : "classes";
       const savedId = isTeacherHost ? savedTeacherId : savedClassId;
@@ -50,7 +72,8 @@ export default function App() {
     };
   });
 
-  // Back after more than 5 minutes in the background: current turnus and the home view,
+  // Back after more than 5 minutes in the background: look for a new app version, reload page
+  // data (resumeCount, e.g. the student list), and show the current turnus and the home view,
   // whichever turnus and page were open
   useEffect(() => {
     let hiddenAt = null;

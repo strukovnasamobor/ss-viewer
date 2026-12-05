@@ -123,6 +123,40 @@ body.dark .classes .schedule-table td {
     cursor: pointer;
 }
 
+/* Student list (Google Sheet) shown in place of the timetable. The timetable rows are only
+   collapsed, so they still set the column widths and the list is as wide as the timetable */
+.classes .schedule-table tr.collapsed {
+    visibility: collapse;
+}
+
+.classes .schedule-table td.student-list {
+    padding: 0;
+}
+
+/* The cells take the timetable's cell styles; the outer border is the timetable cell's own */
+.classes .schedule-table .student-list-table {
+    width: 100%;
+    border-collapse: collapse;
+    border-style: hidden;
+}
+
+/* Third column on one line, never broken into several */
+.classes .schedule-table .student-list-table th:nth-child(3),
+.classes .schedule-table .student-list-table td:nth-child(3) {
+    white-space: nowrap;
+    word-break: normal;
+}
+
+.classes .schedule-table .student-list-table tr.red-bottom td {
+    border-bottom: 2px solid #ff0000;
+}
+
+.classes .schedule-table .student-list-message {
+    margin: 0;
+    padding: 10px;
+    text-align: center;
+}
+
 .classes .schedule-table .theader-blue th {
     background-color: #8db3e2;
 }

@@ -48,6 +48,8 @@
     "calendarTeachers": "Calendar Teachers",
     "calendarStudents": "Calendar Students",
     "studentRoster": "Student Roster",
+    "timetable": "Timetable",
+    "studentListUnavailable": "The student list is not available. Check your internet connection.",
     "finalProject": "Final Project",
     "assignments": "Assignments",
     "shiftWork": "Shift Work",

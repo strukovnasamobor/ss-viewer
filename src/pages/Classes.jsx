@@ -14,7 +14,7 @@ import {
 } from '@ionic/react';
 import { useLocation } from "react-router-dom";
 import { onSnapshot, doc } from 'firebase/firestore';
-import { useContext, useEffect, useState } from 'react';
+import { useContext, useEffect, useMemo, useState } from 'react';
 import Loading from '../components/Loading';
 import React from 'react';
 import { useSwipeable } from 'react-swipeable';
@@ -25,11 +25,13 @@ import { db } from '../../firebase';
 import { useTranslation } from 'react-i18next';
 import isTeacherHost from "../utils/TeacherHost";
 import { parseScheduleJson } from "../utils/ParseScheduleJson";
+import { getCachedStudentList, refreshStudentListsIfChanged, STUDENT_LISTS_EVENT } from "../utils/StudentList";
 
 export default function Classes() {
   const {
     currentTime,
     turnus,
+    resumeCount,
     classesData,
     setClassesData,
     classId,
@@ -42,7 +44,37 @@ export default function Classes() {
   const [isTouchDevice, setIsTouchDevice] = useState(false);
   const [isPannable, setIsPannable] = useState(false);
   const [fromCache, setFromCache] = useState(false);
+  // Teacher view: show the class's student list in place of the timetable (stays on when switching classes)
+  const [showStudentList, setShowStudentList] = useState(false);
+  // Lists of all classes are saved in localStorage (App.jsx loads them at start); this goes up
+  // whenever a load has finished, so the shown list is read again
+  const [listsVersion, setListsVersion] = useState(0);
+  // Set once a load started here has finished: only then a missing list means it is unavailable
+  const [listsLoaded, setListsLoaded] = useState(false);
   const router = useIonRouter();
+  const studentListLink = classesData[classId]?.class_list_link;
+  // listsVersion: read localStorage again after a load, not on every render
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const cachedStudentList = useMemo(() => getCachedStudentList(studentListLink), [studentListLink, listsVersion]);
+
+  useEffect(() => {
+    const handleListsLoaded = () => setListsVersion((version) => version + 1);
+    window.addEventListener(STUDENT_LISTS_EVENT, handleListsLoaded);
+    return () => window.removeEventListener(STUDENT_LISTS_EVENT, handleListsLoaded);
+  }, []);
+
+  // Opening a class's list loads the lists of all classes (or joins a load already running),
+  // again after a long time in the background (resumeCount). The saved list shows meanwhile
+  useEffect(() => {
+    if (!isTeacherHost || !showStudentList || !studentListLink) return;
+    let cancelled = false;
+    const links = Object.values(classesData).map((item) => item?.class_list_link);
+    refreshStudentListsIfChanged(links).finally(() => !cancelled && setListsLoaded(true));
+    return () => { cancelled = true; };
+    // classesData changes with every timetable update; the class's own link is enough to start a load
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showStudentList, studentListLink, resumeCount]);
+
   const location = useLocation();
   const queryParams = new URLSearchParams(location.search);
   const classIdParam = queryParams.get("id");
@@ -187,6 +219,35 @@ export default function Classes() {
     );
   };
 
+  // Student list from the class's Google Sheet (row 12 down), drawn as a table as tall as the list
+  // Shows the saved list; "loading" until a load has finished, then "unavailable" if still missing
+  const renderStudentList = () => {
+    if (!cachedStudentList) {
+      return <p className="student-list-message">{t(listsLoaded ? "studentListUnavailable" : "loading")}</p>;
+    }
+    const { headerRows, rows } = cachedStudentList;
+    return (
+      <table className="student-list-table">
+        <thead>
+          {headerRows.map((row, i) => (
+            <tr key={i}>
+              {/* The third column's header is always a bold "ZG" */}
+              {row.map((value, j) => <th key={j}>{j === 2 ? <strong>ZG</strong> : value}</th>)}
+            </tr>
+          ))}
+        </thead>
+        <tbody>
+          {/* The row followed by two more rows (the last student, before the totals) has a red bottom border */}
+          {rows.map((row, i) => (
+            <tr key={i} className={i === rows.length - 3 ? "red-bottom" : undefined}>
+              {row.map((value, j) => <td key={j}>{value}</td>)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    );
+  };
+
   const renderScheduleTable = (classData) => {
     if (!classData) return null;
     const rows = 14;
@@ -263,7 +324,8 @@ export default function Classes() {
     const showCurrent = turnus == getCurrentTurnus(currentTime);
     const outsideSchoolDay = isOutsideSchoolDay(currentTime);
     const currentDay = getScheduleDay(currentTime);
-  
+    const studentListShown = isTeacherHost && showStudentList;
+
     return (
       <div className="schedule-table-container">
         <table className="schedule-table">
@@ -278,11 +340,9 @@ export default function Classes() {
                     {isTeacherHost && (
                       <div
                         className="class-list-link"
-                        onClick={() => {
-                          window.open(classData.class_list_link, "_blank");
-                        }}
+                        onClick={() => setShowStudentList((prev) => !prev)}
                       >
-                        {t("studentRoster")}
+                        {showStudentList ? t("timetable") : t("studentRoster")}
                       </div>
                     )}
                   </div>
@@ -299,7 +359,9 @@ export default function Classes() {
                 </div>
               </th>
             </tr>
-            <tr className={`theader-${turnus ? "blue" : "red"}`}>
+            {/* With the student list shown the timetable rows stay, collapsed: they keep the
+                column widths, so the list is exactly as wide as this class's timetable */}
+            <tr className={`theader-${turnus ? "blue" : "red"} ${studentListShown ? "collapsed" : ""}`}>
               <th className='timeslot' colSpan={2}>{turnus ? t("turnusBlue") : t("turnusRed")}</th>
               {days.map((day, j) => (
                 <th key={day} className={`day ${(showCurrent && outsideSchoolDay && j + 1 == currentDay) ? "current" : ""}`}>
@@ -310,8 +372,15 @@ export default function Classes() {
             </tr>
           </thead>
           <tbody>
+            {studentListShown && (
+              <tr>
+                <td colSpan={7} className="student-list">
+                  {renderStudentList()}
+                </td>
+              </tr>
+            )}
             {[...Array(rows)].map((_, i) => (
-              <tr key={i} className={`${i == 6 ? `middle-${turnus ? "blue" : "red"}` : ""}`}>
+              <tr key={i} className={`${i == 6 ? `middle-${turnus ? "blue" : "red"}` : ""} ${studentListShown ? "collapsed" : ""}`}>
                 <td>{formatTimeSlotContent(timeSlots[i])}</td>
                 <td><b>{periods[i]}</b></td>
                 {[...Array(columns)].map((_, j) => {
