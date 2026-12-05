@@ -50,11 +50,23 @@ export function AppContextProvider({ children }) {
     setTurnus(getCurrentTurnus());
   }, []);
 
+  // Only the time: a turnus picked by hand stays while the app is open
   useEffect(() => {
     const timer = setInterval(() => {
       setCurrentTime(new Date());
-    }, 5 * 60 * 1000); // 5 minutes in milliseconds
+    }, 60 * 1000); // 1 minute in milliseconds
     return () => clearInterval(timer);
+  }, []);
+
+  // Timers are paused in the background, so show the current time as soon as the app is back.
+  // The turnus and the view are reset in App.jsx, after more than a minute in the background
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") setCurrentTime(new Date());
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => document.removeEventListener("visibilitychange", handleVisibilityChange);
   }, []);
 
   return (

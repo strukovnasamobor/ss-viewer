@@ -1,6 +1,6 @@
 import "./App.css";
 import { AppContext } from "./AppContext";
-import { useContext, useEffect } from "react";
+import { useContext, useEffect, useRef } from "react";
 import {Route, useLocation} from "react-router-dom";
 import {getConfig, useIonRouter, IonTabs, IonTabBar, IonTabButton, IonLabel, IonIcon, IonRouterOutlet } from "@ionic/react";
 import { calendarOutline, schoolOutline, easelOutline } from "ionicons/icons";
@@ -8,6 +8,10 @@ import { useTranslation } from 'react-i18next';
 import isTeacherHost from "./utils/TeacherHost";
 import { useNotificationSubscription, useNotificationTap } from "./utils/Notifications";
 import { validateTeacherKey } from "./utils/TeacherAccess";
+import { getCurrentTurnus } from "./utils/ScheduleTime";
+
+// After this long in the background the app starts over on the current turnus and the home view
+const BACKGROUND_RESET_MS = 60 * 1000;
 
 import Teachers from "./pages/Teachers";
 import Classes from "./pages/Classes";
@@ -21,7 +25,8 @@ export default function App() {
     classroomId,
     savedTeacherId,
     savedClassId,
-    savedClassroomId
+    savedClassroomId,
+    setTurnus
   } = useContext(AppContext);
   const router = useIonRouter();
   const { t } = useTranslation();
@@ -32,6 +37,36 @@ export default function App() {
   // Teacher view unlocked by PIN: drop back to student view if the saved key was revoked
   useEffect(() => {
     validateTeacherKey();
+  }, []);
+
+  // Home view: teacher view opens the saved teacher (or all teachers), student view the saved class (or all classes)
+  const resetToHomeRef = useRef();
+  useEffect(() => {
+    resetToHomeRef.current = () => {
+      setTurnus(getCurrentTurnus());
+      const entity = isTeacherHost ? "teachers" : "classes";
+      const savedId = isTeacherHost ? savedTeacherId : savedClassId;
+      router.push(savedId ? `/${entity}?id=${encodeURIComponent(savedId)}` : `/${entity}`, "root");
+    };
+  });
+
+  // Back after more than a minute in the background: current turnus and the home view,
+  // whichever turnus and page were open
+  useEffect(() => {
+    let hiddenAt = null;
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "hidden") {
+        hiddenAt = Date.now();
+        return;
+      }
+      if (hiddenAt !== null && Date.now() - hiddenAt > BACKGROUND_RESET_MS) {
+        resetToHomeRef.current();
+      }
+      hiddenAt = null;
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => document.removeEventListener("visibilitychange", handleVisibilityChange);
   }, []);
 
   // Push notifications for saved teacher, class and classroom
